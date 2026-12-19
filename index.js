@@ -7,15 +7,28 @@ let items = [
   "Помыть посуду",
 ];
 
-const listElement = document.querySelector(".to-do__list");
-const formElement = document.querySelector(".to-do__form");
-const inputElement = document.querySelector(".to-do__input");
+const listElement = document.getElementById("to-do-list");
+const formElement = document.getElementById("to-do-form");
+const inputElement = document.getElementById("to-do-input");
 
 function loadTasks() {
   const savedTasks = localStorage.getItem("tasks");
 
-  if (savedTasks !== null) {
-    return JSON.parse(savedTasks);
+  if (savedTasks === null) {
+    return items;
+  }
+
+  try {
+    const tasks = JSON.parse(savedTasks);
+
+    if (
+      Array.isArray(tasks) &&
+      tasks.every((task) => typeof task === "string" && task.trim() !== "")
+    ) {
+      return tasks;
+    }
+  } catch {
+    return items;
   }
 
   return items;
@@ -29,6 +42,7 @@ function createItem(item) {
   const duplicateButton = clone.querySelector(".to-do__item-button_type_duplicate");
   const editButton = clone.querySelector(".to-do__item-button_type_edit");
 
+  let previousText = item;
   textElement.textContent = item;
 
   deleteButton.addEventListener("click", () => {
@@ -51,6 +65,9 @@ function createItem(item) {
   });
 
   textElement.addEventListener("blur", () => {
+    const editedText = textElement.textContent.trim();
+    textElement.textContent = editedText || previousText;
+    previousText = textElement.textContent;
     textElement.setAttribute("contenteditable", "false");
     const items = getTasksFromDOM();
     saveTasks(items);
@@ -60,7 +77,7 @@ function createItem(item) {
 }
 
 function getTasksFromDOM() {
-  const itemsNamesElements = document.querySelectorAll(".to-do__item-text");
+  const itemsNamesElements = listElement.querySelectorAll(".to-do__item-text");
   const tasks = [];
 
   itemsNamesElements.forEach((textElement) => {
@@ -77,7 +94,12 @@ function saveTasks(tasks) {
 formElement.addEventListener("submit", (event) => {
   event.preventDefault();
 
-  const item = inputElement.value;
+  const item = inputElement.value.trim();
+
+  if (item === "") {
+    return;
+  }
+
   const newItem = createItem(item);
   listElement.prepend(newItem);
 
